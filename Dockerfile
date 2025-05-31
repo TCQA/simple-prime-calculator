@@ -13,7 +13,7 @@ COPY src /app/src
 RUN gradle build --no-daemon
 
 # Stage 2: Create the final image with JDK only, no Gradle
-FROM openjdk:17-alpine
+FROM amazoncorretto:17-alpine
 
 #  -- Copy the built JAR file from the previous stage
 WORKDIR /app
