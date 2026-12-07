@@ -4,6 +4,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -25,13 +26,13 @@ public class SimplePrimeCalculator {
     /**
      * Looks up prime numbers in the range of [ 2, args[0] ]
      */
-    public static void main(String[] args) {
+    public static void main(String[] args) throws InterruptedException {
         for (Integer prime : getPrimes(Integer.parseInt(args[0]))) {
             System.out.print(prime + "\n");
         }
     }
 
-    private static List<Integer> getPrimes(int maxPrime) {
+    private static List<Integer> getPrimes(int maxPrime) throws InterruptedException {
         List<Integer> primeNumbers = Collections.synchronizedList(new LinkedList<>());
 
         List<BigIntegerIterator> primeNumbersCandidates = Stream.generate(new Supplier<BigIntegerIterator>() {
@@ -49,7 +50,7 @@ public class SimplePrimeCalculator {
 
         List<Integer> primeNumbersToRemove = Collections.synchronizedList(new LinkedList<>());
 
-        final int threadPoolSize = Math.max(maxPrime / 100, 3000);
+        final int threadPoolSize = Math.max(1, Math.min(maxPrime / 100, 3000));
         ExecutorService executors = Executors.newFixedThreadPool(threadPoolSize);
 
         // lookup prime numbers out of all candidates
@@ -65,8 +66,9 @@ public class SimplePrimeCalculator {
             }
         }
 
-        // shutdown threads
-        executors.shutdownNow();
+        // shutdown threads and wait for all checks to complete
+        executors.shutdown();
+        executors.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS);
 
         // save the result
         for (Integer toRemove : primeNumbersToRemove) {
